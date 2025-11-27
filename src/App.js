@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
-import Filter from './components/Filter';
-import MovieList from './components/MovieList';
+import { Route, Routes } from 'react-router-dom';
+import Home from './pages/Home';
+import MovieDetails from './pages/MovieDetails';
 import './App.css';
 
-const initialMovies = [
+const baseMovies = [
   {
     title: 'Inception',
     description:
       'Un voleur infiltre les rêves de ses victimes pour dérober des secrets bien gardés.',
     posterURL:
       'https://m.media-amazon.com/images/I/51Qvs9i5a%2BL._AC_SY450_.jpg',
+    trailerURL: 'https://www.youtube.com/embed/YoHD9XEInc0',
     rating: 4.8,
   },
   {
@@ -18,6 +20,7 @@ const initialMovies = [
       'Des explorateurs partent dans l’espace pour assurer la survie de l’humanité.',
     posterURL:
       'https://m.media-amazon.com/images/I/91kFYg4fX3L._AC_SY679_.jpg',
+    trailerURL: 'https://www.youtube.com/embed/zSWdZVtXT7E',
     rating: 4.7,
   },
   {
@@ -26,9 +29,39 @@ const initialMovies = [
       'Batman fait face au Joker, un criminel imprévisible prêt à plonger Gotham dans le chaos.',
     posterURL:
       'https://m.media-amazon.com/images/I/51K8ouYrHeL._AC_SY679_.jpg',
+    trailerURL: 'https://www.youtube.com/embed/EXeTwQWrcwY',
     rating: 4.9,
   },
 ];
+
+const slugify = (value) =>
+  value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '') || 'film';
+
+const generateUniqueSlug = (title, existingMovies) => {
+  const baseSlug = slugify(title);
+  const usedSlugs = new Set(existingMovies.map((movie) => movie.slug));
+
+  if (!usedSlugs.has(baseSlug)) {
+    return baseSlug;
+  }
+
+  let suffix = 1;
+  while (usedSlugs.has(`${baseSlug}-${suffix}`)) {
+    suffix += 1;
+  }
+
+  return `${baseSlug}-${suffix}`;
+};
+
+const initialMovies = baseMovies.reduce((acc, movie) => {
+  const slug = generateUniqueSlug(movie.title, acc);
+  acc.push({ ...movie, slug });
+  return acc;
+}, []);
 
 function App() {
   const [movies, setMovies] = useState(initialMovies);
@@ -37,6 +70,7 @@ function App() {
     title: '',
     description: '',
     posterURL: '',
+    trailerURL: '',
     rating: 0,
   });
 
@@ -62,88 +96,51 @@ function App() {
   const handleAddMovie = (event) => {
     event.preventDefault();
 
-    if (!newMovie.title.trim() || !newMovie.description.trim() || !newMovie.posterURL.trim()) {
+    if (
+      !newMovie.title.trim() ||
+      !newMovie.description.trim() ||
+      !newMovie.posterURL.trim() ||
+      !newMovie.trailerURL.trim()
+    ) {
       return;
     }
 
     setMovies((prev) => [
       ...prev,
-      { ...newMovie, rating: Math.max(0, Math.min(5, Number(newMovie.rating) || 0)) },
+      {
+        ...newMovie,
+        trailerURL: newMovie.trailerURL.trim(),
+        rating: Math.max(0, Math.min(5, Number(newMovie.rating) || 0)),
+        slug: generateUniqueSlug(newMovie.title, prev),
+      },
     ]);
 
     setNewMovie({
       title: '',
       description: '',
       posterURL: '',
+      trailerURL: '',
       rating: 0,
     });
   };
 
   return (
-    <div className="app">
-      <header className="app__header">
-        <h1>Ma bibliothèque de films</h1>
-        <p>Ajoutez de nouveaux films et filtrez-les par titre ou note.</p>
-      </header>
-
-      <Filter
-        title={filters.title}
-        rating={filters.rating}
-        onTitleChange={(value) => handleFilterChange('title', value)}
-        onRatingChange={(value) => handleFilterChange('rating', value)}
+    <Routes>
+      <Route
+        path="/"
+        element={
+          <Home
+            filters={filters}
+            onFilterChange={handleFilterChange}
+            newMovie={newMovie}
+            onNewMovieChange={handleNewMovieChange}
+            onAddMovie={handleAddMovie}
+            movies={filteredMovies}
+          />
+        }
       />
-
-      <section className="new-movie">
-        <h2>Ajouter un film</h2>
-        <form onSubmit={handleAddMovie} className="new-movie__form">
-          <label>
-            Titre
-            <input
-              type="text"
-              value={newMovie.title}
-              onChange={(event) => handleNewMovieChange('title', event.target.value)}
-              required
-            />
-          </label>
-
-          <label>
-            Description
-            <textarea
-              value={newMovie.description}
-              onChange={(event) => handleNewMovieChange('description', event.target.value)}
-              required
-              rows={3}
-            />
-          </label>
-
-          <label>
-            URL de l’affiche
-            <input
-              type="url"
-              value={newMovie.posterURL}
-              onChange={(event) => handleNewMovieChange('posterURL', event.target.value)}
-              required
-            />
-          </label>
-
-          <label>
-            Note (0-5)
-            <input
-              type="number"
-              min="0"
-              max="5"
-              step="0.1"
-              value={newMovie.rating}
-              onChange={(event) => handleNewMovieChange('rating', event.target.value)}
-            />
-          </label>
-
-          <button type="submit">Ajouter</button>
-        </form>
-      </section>
-
-      <MovieList movies={filteredMovies} />
-    </div>
+      <Route path="/movies/:slug" element={<MovieDetails movies={movies} />} />
+    </Routes>
   );
 }
 

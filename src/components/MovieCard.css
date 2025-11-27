@@ -1,3 +1,13 @@
+.movie-card__link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.movie-card__link:hover .movie-card {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}
+
 .movie-card {
   display: flex;
   gap: 1rem;
@@ -5,6 +15,7 @@
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 6px 24px rgba(15, 23, 42, 0.12);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .movie-card__poster {
